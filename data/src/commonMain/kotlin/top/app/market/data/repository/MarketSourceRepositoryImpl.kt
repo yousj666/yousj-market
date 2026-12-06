@@ -28,6 +28,8 @@ import top.app.market.domain.repository.TapTapRepository
 import top.app.market.domain.repository.VivoRepository
 import top.app.market.domain.repository.WandoujiaRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 
 /** Central source router. Capabilities are declared on [AppSource.capabilities]. */
@@ -185,6 +187,26 @@ internal class MarketSourceRepositoryImpl(
         AppSource.COOLAPK -> flow { emit(coolapk.checkUpdates()) }
         AppSource.APKPURE -> flow { emit(apkpure.checkUpdates()) }
         AppSource.BOX7723 -> flow { emit(emptyList()) }
+    }
+
+    override fun checkAllUpdatesFlow(sources: Set<AppSource>): Flow<List<MarketAppInfo>> {
+        val updateSources = sources.filter { it.capabilities.supportsUpdates }
+        if (updateSources.isEmpty()) return flow { emit(emptyList()) }
+        val flows = updateSources.map { source ->
+            checkUpdatesFlow(source).catch { emit(emptyList()) }
+        }
+        return combine(flows) { results ->
+            val merged = LinkedHashMap<String, MarketAppInfo>()
+            for (list in results) {
+                for (app in list) {
+                    val current = merged[app.packageName]
+                    if (current == null || app.versionCode > current.versionCode) {
+                        merged[app.packageName] = app
+                    }
+                }
+            }
+            merged.values.toList()
+        }
     }
 
     override suspend fun checkManualUpdate(source: AppSource, request: ManualUpdateRequest): ManualUpdateResult =

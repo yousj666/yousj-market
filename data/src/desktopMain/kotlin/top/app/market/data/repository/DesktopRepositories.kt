@@ -23,6 +23,7 @@ class DesktopPackageRepositoryImpl : PackageRepository {
     override suspend fun installedVersionName(packageName: String): String? = null
     override suspend fun freshInstalledVersionCode(packageName: String): Long? = null
     override fun openApp(packageName: String): Boolean = false
+    override fun uninstallApp(packageName: String): Boolean = false
     override fun openLink(link: String): Boolean {
         if (link.isBlank()) return false
         return runCatching { openInBrowser(link) }.isSuccess

@@ -16,4 +16,11 @@ interface PackageRepository {
     suspend fun freshInstalledVersionCode(packageName: String): Long?
     fun openApp(packageName: String): Boolean
     fun openLink(link: String): Boolean
+
+    /**
+     * 卸载应用：调起系统卸载确认框，用户确认后由系统卸载。
+     * 不需要 root / Shizuku，这是标准商店行为。返回 false 表示当前平台
+     * 不支持卸载（如桌面端）或调起失败。
+     */
+    fun uninstallApp(packageName: String): Boolean
 }

@@ -279,6 +279,7 @@ fun MainPage(
                     onNavigateSavedPackages = { navigator.push(Route.SavedPackages) },
                     onNavigateDownloadingApps = { navigator.push(Route.DownloadingApps) },
                     onNavigateAbout = { navigator.push(Route.About) },
+                    onNavigateFeedback = { navigator.push(Route.Feedback) },
                     onNavigateTheme = { navigator.push(Route.ThemeSettings) },
                 )
             }

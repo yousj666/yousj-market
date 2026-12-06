@@ -58,6 +58,15 @@ interface MarketSourceRepository {
 
     fun checkUpdatesFlow(source: AppSource): Flow<List<MarketAppInfo>>
 
+    /**
+     * 多源合并检查更新：遍历 [sources] 里已启用且 supportsUpdates=true 的来源，
+     * 各自查更新后合并，按包名去重（同一包名保留 versionCode 最高的那条）。
+     * 单个来源失败时只丢该来源的结果，不让整个检查失败。
+     * 「更新来源」设置保留作为默认/主源（调用方保证它在 [sources] 里），
+     * 但不再是唯一来源。
+     */
+    fun checkAllUpdatesFlow(sources: Set<AppSource>): Flow<List<MarketAppInfo>>
+
     suspend fun checkManualUpdate(source: AppSource, request: ManualUpdateRequest): ManualUpdateResult
 
     suspend fun goldMiFeed(source: AppSource, page: Int = 0, pageSize: Int = 9): TodayFeedPage

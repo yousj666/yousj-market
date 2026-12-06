@@ -161,6 +161,10 @@ private val commonDataModule = module {
     singleOf(::MarketSourceRepositoryImpl) { bind<MarketSourceRepository>() }
     // 检查更新：yousj.cc（直连）主源 + GitHub API（代理）回退，两个客户端都要。
     single<AppUpdateRepository> { AppUpdateRepositoryImpl(get(), get(named("proxy"))) }
+    // 意见反馈：yousj.cc 直连，国内可达。
+    single<top.app.market.domain.repository.FeedbackRepository> {
+        top.app.market.data.repository.FeedbackRepositoryImpl(get())
+    }
 
     singleOf(::RecordingDownloadRepositoryImpl) { bind<DownloadRepository>() }
 }

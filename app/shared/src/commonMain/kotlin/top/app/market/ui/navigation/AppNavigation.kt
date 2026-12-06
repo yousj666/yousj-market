@@ -36,6 +36,7 @@ import top.app.market.ui.screen.AccountScreen
 import top.app.market.ui.screen.AppDetailScreen
 import top.app.market.ui.screen.DeviceProfileScreen
 import top.app.market.ui.screen.DownloadingAppsScreen
+import top.app.market.ui.screen.FeedbackScreen
 import top.app.market.ui.screen.HistoricalVersionsScreen
 import top.app.market.ui.screen.IgnoredAppsScreen
 import top.app.market.ui.screen.InstallerSettingsScreen
@@ -53,6 +54,7 @@ import top.app.market.viewmodel.RankingViewModel
 import top.app.market.viewmodel.WishlistViewModel
 import top.app.market.viewmodel.DeviceProfileViewModel
 import top.app.market.viewmodel.DownloadingAppsViewModel
+import top.app.market.viewmodel.FeedbackViewModel
 import top.app.market.viewmodel.HistoricalVersionsViewModel
 import top.app.market.viewmodel.IgnoredAppsViewModel
 import top.app.market.viewmodel.InstallerSettingsViewModel
@@ -240,6 +242,13 @@ fun AppNavigation(
                             )
                         )
                     },
+                    onBack = { navigator.pop() },
+                )
+            }
+            entry<Route.Feedback>(swipeDismiss = swipeBackDirection) {
+                val vm = koinViewModel<FeedbackViewModel>()
+                FeedbackScreen(
+                    viewModel = vm,
                     onBack = { navigator.pop() },
                 )
             }

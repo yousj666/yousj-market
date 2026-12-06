@@ -143,6 +143,15 @@ class UpdatesViewModel(
                 if (initialCheckStarted) runCheck()
             }
         }
+        viewModelScope.launch {
+            var activeSources = prefs.searchSources.value
+            prefs.searchSources.collect { nextSources ->
+                if (nextSources == activeSources) return@collect
+                activeSources = nextSources
+                // 启用的来源变了，更新检查的来源集合也变了，重查一次。
+                if (initialCheckStarted) runCheck()
+            }
+        }
     }
 
     fun setShowSystemUpdates(value: Boolean) = persist { prefs.setShowSystemUpdates(value) }
@@ -185,8 +194,12 @@ class UpdatesViewModel(
         checkJob = viewModelScope.launch {
             try {
                 val selectedSource = prefs.updateSource.value
+                // 多源合并：已启用的来源（搜索来源多选）+ 更新来源（主源）里
+                // 支持更新的那些，各自查更新后合并去重，不再只查单一来源。
+                val enabledSources = (prefs.searchSources.value + selectedSource)
+                    .filter { it.capabilities.supportsUpdates }.toSet()
                 var latestLiveUpdates: List<MarketAppInfo>? = null
-                sources.checkUpdatesFlow(selectedSource).collect { updates ->
+                sources.checkAllUpdatesFlow(enabledSources).collect { updates ->
                     latestLiveUpdates = updates
                     _raw.update { current ->
                         current.copy(
@@ -206,8 +219,12 @@ class UpdatesViewModel(
                 }
                 // 更新提醒：同一版本只提醒一次；通知文案按当前语言拼好再发。
                 maybeNotifyUpdates(finalUpdates)
-                // The persisted cache predates source-aware rows and is Xiaomi-only.
-                if (selectedSource == AppSource.XIAOMI) prefs.saveCachedUpdates(finalUpdates)
+                // The persisted cache predates source-aware rows and is Xiaomi-only:
+                // only Xiaomi-sourced rows go in, other sources' rows would leak
+                // into the Xiaomi seed on the next warm launch.
+                if (selectedSource == AppSource.XIAOMI) {
+                    prefs.saveCachedUpdates(finalUpdates.filter { it.source == AppSource.XIAOMI })
+                }
             } catch (_: InstalledPackagesUnavailableException) {
                 _raw.update { it.copy(loading = false, checkFailed = false, appListPermissionRequired = true) }
             } catch (e: CancellationException) {
@@ -270,6 +287,13 @@ class UpdatesViewModel(
 
     fun installDownloaded(packageName: String) = downloads.install(packageName)
     fun cancelDownload(packageName: String) = downloads.cancel(packageName)
+
+    /** 卸载：调起系统卸载确认框，用户确认后系统卸载；卸载完包变化广播会把该应用移出更新列表。 */
+    fun uninstallApp(app: MarketAppInfo) {
+        if (!packages.uninstallApp(app.packageName)) {
+            uiPlatform.showToast(app.packageName)
+        }
+    }
 
     fun ignoreOnce(app: MarketAppInfo) = persist { prefs.ignoreOnce(app) }
     fun ignorePermanently(app: MarketAppInfo) = persist { prefs.ignorePermanently(app) }

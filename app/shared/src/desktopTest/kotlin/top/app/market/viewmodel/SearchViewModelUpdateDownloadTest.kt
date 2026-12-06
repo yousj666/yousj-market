@@ -200,6 +200,7 @@ private object EmptyPackages : PackageRepository {
     override suspend fun freshInstalledVersionCode(packageName: String): Long? = null
     override fun openApp(packageName: String) = false
     override fun openLink(link: String) = false
+    override fun uninstallApp(packageName: String) = false
 }
 
 private object EmptySearchHistory : SearchHistoryRepository {

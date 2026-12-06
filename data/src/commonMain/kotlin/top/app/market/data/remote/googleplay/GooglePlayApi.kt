@@ -38,6 +38,7 @@ private const val Host = "https://android.clients.google.com/fdfe"
 private const val ApiHost = "https://play.googleapis.com/fdfe"
 private const val SearchPageSize = 20
 private const val BulkBatchSize = 40
+private const val MAX_DETAILS_FALLBACK_PER_BATCH = 8
 private const val SearchCacheMaxEntries = 64
 private const val DeliveryOk = 1L
 private const val ImageTypeScreenshot = 1L
@@ -138,9 +139,7 @@ internal class GooglePlayApi(
 
     suspend fun appDetail(packageName: String): AppDetail {
         val pkg = packageName.trim()
-        val root = fdfe("$Host/details") { parameter("doc", pkg) }
-        // 实测：文档在 payload.detailsResponse.doc；保留旧路径作回退
-        val doc = (root.msg(1)?.msg(2)?.msg(4) ?: root.msg(2)?.msg(4))?.let(::toDoc)
+        val doc = detailsDoc(pkg)
             ?: throw MarketException("Google Play 未找到该应用：$pkg")
         val description = cleanHtml(doc.description)
         return AppDetail(
@@ -194,7 +193,26 @@ internal class GooglePlayApi(
         val localByPackage = installed.associateBy(InstalledPackage::packageName)
         val remote = buildList {
             for (batch in localByPackage.keys.chunked(BulkBatchSize)) {
-                addAll(runCatching { bulkDetails(batch) }.getOrDefault(emptyList()))
+                // 批量查：429 耗尽内部重试后仍失败时，再退避重试一次，
+                // 还不行就逐个 details() 补查，绝不让整批直接丢掉。
+                val docs = bulkDetailsWithRetry(batch)
+                addAll(docs)
+                val returned = docs.map { it.packageName }.toSet()
+                // bulkDetails 没回的包名，用 details() 逐个补查
+                // （实测：bulkDetails 只回 com.tencent.mm、漏了 com.facebook.aura，
+                // 而 details() 能正常查到 Muse）。每批最多补 8 个，避免整批失败时
+                // 逐个补查拖垮整轮检查，剩下的下次检查再补。
+                val missing = batch.filter { it !in returned }.take(MAX_DETAILS_FALLBACK_PER_BATCH)
+                for (pkg in missing) {
+                    val doc = runCatching { detailsDoc(pkg) }.getOrNull() ?: continue
+                    if (doc.versionCode > 0L) {
+                        add(doc)
+                    } else {
+                        // details() 有时不带 versionCode，再用单包 bulkDetails 补一次。
+                        runCatching { bulkDetails(listOf(pkg)).firstOrNull() }
+                            .getOrNull()?.takeIf { it.versionCode > 0L }?.let { add(it) }
+                    }
+                }
             }
         }
         return remote.mapNotNull { doc ->
@@ -202,6 +220,37 @@ internal class GooglePlayApi(
             if (doc.versionCode <= local.versionCode) return@mapNotNull null
             doc.toAppInfo()
         }
+    }
+
+    /**
+     * 批量查带一次外层重试：fdfe() 内部已做 429 退避重试 + 换会话，
+     * 耗尽后仍失败时这里再退避重试一次，仍失败才返回空（由调用方逐个补查）。
+     */
+    private suspend fun bulkDetailsWithRetry(packages: List<String>): List<GooglePlayDoc> {
+        var attempt = 0
+        while (true) {
+            val result = runCatching { bulkDetails(packages) }
+            if (result.isSuccess) return result.getOrDefault(emptyList())
+            if (attempt >= 1) return emptyList()
+            attempt++
+            delay(config.baseBackoffMs)
+        }
+    }
+
+    /**
+     * 单包详情：details() 在 play.googleapis.com 上实测能查到 bulkDetails
+     * 漏掉的包（如 Muse com.facebook.aura）。先走 appDetail 同款 Host，
+     * 失败时换 ApiHost 再试一次。
+     */
+    private suspend fun detailsDoc(packageName: String): GooglePlayDoc? {
+        val pkg = packageName.trim()
+        val root = try {
+            fdfe("$Host/details") { parameter("doc", pkg) }
+        } catch (_: Throwable) {
+            fdfe("$ApiHost/details") { parameter("doc", pkg) }
+        }
+        // 实测：文档在 payload.detailsResponse.doc；保留旧路径作回退
+        return (root.msg(1)?.msg(2)?.msg(4) ?: root.msg(2)?.msg(4))?.let(::toDoc)
     }
 
     private suspend fun bulkDetails(packages: List<String>): List<GooglePlayDoc> {

@@ -412,10 +412,12 @@ fun AppDetailScreen(
                             canOpenOtherAppStore = canOpenOtherAppStore,
                             canRedownload = canRedownload,
                             canCancelDownload = canCancelDownload,
+                            canUninstall = current.app.installedVersionCode > 0L,
                             onShare = shareApp,
                             onOpenOtherAppStore = { openInOtherAppStore(current.app.packageName) },
                             onRedownload = { viewModel.redownload(current.app) },
                             onClearDownload = { viewModel.clearDownload(current.app.packageName) },
+                            onUninstall = { viewModel.uninstallApp(current.app) },
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
@@ -435,6 +437,7 @@ fun AppDetailScreen(
                                 onOpenOtherAppStore = { openInOtherAppStore(current.app.packageName) },
                                 onRedownload = { viewModel.redownload(current.app) },
                                 onClearDownload = { viewModel.clearDownload(current.app.packageName) },
+                                onUninstall = { viewModel.uninstallApp(current.app) },
                                 onAction = {
                                     when (actionKind) {
                                         AppActionKind.OPEN -> viewModel.openApp(current.app)
@@ -1416,6 +1419,7 @@ private fun AppDetailHeading(
     onCancel: (String) -> Unit,
     onRedownload: () -> Unit,
     onClearDownload: () -> Unit,
+    onUninstall: () -> Unit,
     onSaveImage: (String, String) -> Unit,
 ) {
     // Play 风格头部：72dp 图标 + 名字 + 绿色开发者名，下方通栏安装按钮 + ⋮ 菜单。
@@ -1482,10 +1486,12 @@ private fun AppDetailHeading(
                 canOpenOtherAppStore = canOpenOtherAppStore,
                 canRedownload = canRedownload,
                 canCancelDownload = canCancelDownload,
+                canUninstall = detail.app.installedVersionCode > 0L,
                 onShare = onShare,
                 onOpenOtherAppStore = onOpenOtherAppStore,
                 onRedownload = onRedownload,
                 onClearDownload = onClearDownload,
+                onUninstall = onUninstall,
             )
         }
     }
@@ -1535,10 +1541,12 @@ private fun DetailMoreMenu(
     canOpenOtherAppStore: Boolean,
     canRedownload: Boolean,
     canCancelDownload: Boolean,
+    canUninstall: Boolean,
     onShare: () -> Unit,
     onOpenOtherAppStore: () -> Unit,
     onRedownload: () -> Unit,
     onClearDownload: () -> Unit,
+    onUninstall: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -1568,7 +1576,8 @@ private fun DetailMoreMenu(
                     1 +
                             (if (canOpenOtherAppStore) 1 else 0) +
                             (if (canRedownload) 1 else 0) +
-                            (if (canCancelDownload) 1 else 0)
+                            (if (canCancelDownload) 1 else 0) +
+                            (if (canUninstall) 1 else 0)
                 var optionIndex = 0
                 DropdownImpl(
                     text = stringResource(Res.string.share),
@@ -1609,10 +1618,22 @@ private fun DetailMoreMenu(
                         text = stringResource(Res.string.cancel_download),
                         optionSize = optionSize,
                         isSelected = false,
-                        index = optionIndex,
+                        index = optionIndex++,
                         onSelectedIndexChange = {
                             showMenu = false
                             onClearDownload()
+                        },
+                    )
+                }
+                if (canUninstall) {
+                    DropdownImpl(
+                        text = stringResource(Res.string.uninstall),
+                        optionSize = optionSize,
+                        isSelected = false,
+                        index = optionIndex,
+                        onSelectedIndexChange = {
+                            showMenu = false
+                            onUninstall()
                         },
                     )
                 }

@@ -24,4 +24,16 @@ interface UiPlatform {
 
     /** 读取剪贴板文本；剪贴板自上次读取后没有变化时返回 null，避免重复读取（Android 每次读取会提示用户）。 */
     suspend fun readNewClipboardText(): String? = null
+
+    /** 设备信息摘要（反馈自动附带），如 "Xiaomi 17 Pro · Android 14"。不支持时返回空。 */
+    fun deviceInfoSummary(): String = ""
+
+    /** Android 版本，如 "Android 14 (API 34)"；不支持时返回空。 */
+    fun androidVersion(): String = ""
+
+    /** 机型，如 "Xiaomi 17 Pro"；不支持时返回空。 */
+    fun deviceModel(): String = ""
+
+    /** 用邮件应用发邮件（ACTION_SENDTO mailto）。返回 false 表示没有可用的邮件应用。 */
+    fun sendEmail(to: String, subject: String, body: String): Boolean = false
 }

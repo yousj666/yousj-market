@@ -215,6 +215,7 @@ fun SettingsTab(
     onNavigateSavedPackages: () -> Unit,
     onNavigateDownloadingApps: () -> Unit,
     onNavigateAbout: () -> Unit,
+    onNavigateFeedback: () -> Unit,
     onNavigateTheme: () -> Unit,
 ) {
     val themePreferences = koinInject<ThemePreferencesRepository>()
@@ -306,6 +307,7 @@ fun SettingsTab(
         onNavigateSavedPackages = onNavigateSavedPackages,
         onNavigateDownloadingApps = onNavigateDownloadingApps,
         onNavigateAbout = onNavigateAbout,
+        onNavigateFeedback = onNavigateFeedback,
         onNavigateTheme = onNavigateTheme,
     )
 
@@ -694,6 +696,11 @@ fun SettingsTab(
                             summary = stringResource(Res.string.about_summary),
                             onClick = onNavigateAbout,
                         )
+                        ArrowPreference(
+                            title = stringResource(Res.string.feedback),
+                            summary = stringResource(Res.string.feedback_summary),
+                            onClick = onNavigateFeedback,
+                        )
                     }
                 }
             }
@@ -839,6 +846,7 @@ private fun settingsSearchEntries(
     onNavigateSavedPackages: () -> Unit,
     onNavigateDownloadingApps: () -> Unit,
     onNavigateAbout: () -> Unit,
+    onNavigateFeedback: () -> Unit,
     onNavigateTheme: () -> Unit,
 ): List<SettingsSearchEntry> {
     val updateSourceOptions = AppSource.entries.filter { it.capabilities.supportsUpdates }
@@ -1221,6 +1229,13 @@ private fun settingsSearchEntries(
                 title = stringResource(Res.string.about),
                 summary = stringResource(Res.string.about_summary),
                 onClick = onNavigateAbout,
+            )
+        )
+        add(
+            SettingsSearchEntry.Link(
+                title = stringResource(Res.string.feedback),
+                summary = stringResource(Res.string.feedback_summary),
+                onClick = onNavigateFeedback,
             )
         )
         add(

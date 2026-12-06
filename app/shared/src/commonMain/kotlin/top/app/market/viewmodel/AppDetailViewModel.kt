@@ -207,6 +207,13 @@ class AppDetailViewModel(
         }
     }
 
+    /** 卸载：调起系统卸载确认框，用户确认后系统卸载；卸载完包变化广播会刷新本页状态。 */
+    fun uninstallApp(app: MarketAppInfo) {
+        if (!packages.uninstallApp(app.packageName)) {
+            uiPlatform.showToast(app.packageName)
+        }
+    }
+
     fun installDownloaded(packageName: String) = downloads.install(packageName)
     fun cancelDownload(packageName: String) = downloads.cancel(packageName)
     fun clearDownload(packageName: String) = downloads.clear(packageName)

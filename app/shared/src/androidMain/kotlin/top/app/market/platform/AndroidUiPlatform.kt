@@ -61,6 +61,27 @@ class AndroidUiPlatform(
         }.getOrDefault(false)
     }
 
+    override fun deviceInfoSummary(): String {
+        val model = deviceModel()
+        val android = androidVersion()
+        return listOf(model, android).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
+    override fun androidVersion(): String = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+
+    override fun deviceModel(): String =
+        listOf(Build.MANUFACTURER, Build.MODEL)
+            .map { it.trim() }.filter { it.isNotBlank() }.distinct().joinToString(" ")
+
+    override fun sendEmail(to: String, subject: String, body: String): Boolean {
+        if (to.isBlank()) return false
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${Uri.encode(to)}"))
+            .putExtra(Intent.EXTRA_SUBJECT, subject)
+            .putExtra(Intent.EXTRA_TEXT, body)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
+
     override fun notifyUpdatesAvailable(title: String, text: String) {
         if (title.isBlank() || text.isBlank()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

@@ -271,6 +271,7 @@ private fun UpdatesCardList(
                     onCancel = viewModel::cancelDownload,
                     onIgnoreOnce = { viewModel.ignoreOnce(app) },
                     onIgnorePermanent = { viewModel.ignorePermanently(app) },
+                    onUninstall = { viewModel.uninstallApp(app) },
                     actionText = updateActionText,
                 )
                 if (index < updates.lastIndex) {
@@ -335,6 +336,7 @@ private fun UpdateItemRow(
     onCancel: (String) -> Unit,
     onIgnoreOnce: () -> Unit,
     onIgnorePermanent: () -> Unit,
+    onUninstall: () -> Unit,
 ) {
     var expanded by remember(app.packageName, app.versionCode) { mutableStateOf(false) }
     val changeLog = app.changeLog.ifBlank { stringResource(Res.string.no_change_log) }
@@ -479,6 +481,16 @@ private fun UpdateItemRow(
                             interactionSource = null,
                             indication = null,
                             onClick = onIgnorePermanent,
+                        ),
+                        color = MiuixTheme.colorScheme.primary,
+                        style = changeLogStyle,
+                    )
+                    Text(
+                        text = stringResource(Res.string.uninstall),
+                        modifier = Modifier.clickable(
+                            interactionSource = null,
+                            indication = null,
+                            onClick = onUninstall,
                         ),
                         color = MiuixTheme.colorScheme.primary,
                         style = changeLogStyle,

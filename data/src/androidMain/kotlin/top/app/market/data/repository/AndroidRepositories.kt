@@ -127,6 +127,14 @@ class PackageRepositoryImpl(private val context: Context) : PackageRepository, P
         return runCatching { context.startActivity(intent) }.isSuccess
     }
 
+    override fun uninstallApp(packageName: String): Boolean {
+        if (packageName.isBlank()) return false
+        // 系统卸载确认框：用户点确认后由系统卸载，不需要 root / Shizuku。
+        val intent = Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:$packageName"))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
+
     @Suppress("DEPRECATION")
     private fun versionCode(info: PackageInfo): Long =
         if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
