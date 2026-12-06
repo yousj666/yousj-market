@@ -50,6 +50,8 @@ import top.app.market.resources.device_profile
 import top.app.market.resources.device_profile_summary
 import top.app.market.resources.downloading_apps
 import top.app.market.resources.downloading_apps_summary
+import top.app.market.resources.feedback
+import top.app.market.resources.feedback_summary
 import top.app.market.resources.filter_quick_games
 import top.app.market.resources.filter_quick_games_summary
 import top.app.market.resources.filter_reservation_apps

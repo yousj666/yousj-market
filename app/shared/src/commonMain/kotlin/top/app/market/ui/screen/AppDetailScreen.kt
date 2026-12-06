@@ -147,6 +147,7 @@ import top.app.market.resources.reserve
 import top.app.market.resources.same_developer
 import top.app.market.resources.save_image
 import top.app.market.resources.tap_to_open
+import top.app.market.resources.uninstall
 import top.app.market.resources.update
 import top.app.market.resources.video_play
 import top.app.market.resources.view_more

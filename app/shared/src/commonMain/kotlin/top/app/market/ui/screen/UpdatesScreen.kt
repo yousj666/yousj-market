@@ -63,6 +63,7 @@ import top.app.market.resources.nav_updates
 import top.app.market.resources.no_change_log
 import top.app.market.resources.no_updates
 import top.app.market.resources.num_updates_pending
+import top.app.market.resources.uninstall
 import top.app.market.resources.update
 import top.app.market.resources.update_all
 import top.app.market.resources.update_banner_dismiss

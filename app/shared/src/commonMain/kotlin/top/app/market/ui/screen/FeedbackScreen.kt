@@ -148,7 +148,7 @@ fun FeedbackScreen(
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = stringResource(Res.string.feedback_device_info),
-                                color = MiuixTheme.colorScheme.onSurfaceVariant,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                             Text(
                                 text = "Yousj Market ${viewModel.appVersion} · ${viewModel.deviceInfo}",
